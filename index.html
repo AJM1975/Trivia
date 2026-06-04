@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pub Trivia Generator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --panel: #1f2937;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #f59e0b;
+      --correct: #22c55e;
+      --wrong: #ef4444;
+      --border: rgba(255,255,255,0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(245, 158, 11, 0.18), transparent 34%),
+        radial-gradient(circle at bottom right, rgba(59, 130, 246, 0.16), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 880px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 4rem);
+      line-height: 1;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin: 12px auto 0;
+      max-width: 620px;
+      font-size: 1.05rem;
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.35);
+      backdrop-filter: blur(12px);
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat, .control {
+      background: rgba(31, 41, 55, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 850;
+    }
+
+    select {
+      width: 100%;
+      color: var(--text);
+      background: transparent;
+      border: none;
+      outline: none;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    option { color: #111827; }
+
+    .question-box {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(255,255,255,0.04));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      margin-bottom: 18px;
+    }
+
+    .category {
+      color: var(--accent);
+      font-weight: 850;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+
+    .question {
+      font-size: clamp(1.35rem, 3vw, 2rem);
+      line-height: 1.2;
+      font-weight: 900;
+      margin: 0;
+    }
+
+    .answers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    button {
+      border: none;
+      border-radius: 18px;
+      font: inherit;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease, border 0.12s ease;
+    }
+
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+
+    .answer {
+      text-align: left;
+      padding: 16px;
+      color: var(--text);
+      background: rgba(31, 41, 55, 0.86);
+      border: 1px solid var(--border);
+      min-height: 76px;
+      font-weight: 750;
+    }
+
+    .answer:disabled { cursor: default; opacity: 0.92; }
+
+    .answer.correct {
+      background: rgba(34, 197, 94, 0.24);
+      border-color: rgba(34, 197, 94, 0.75);
+    }
+
+    .answer.wrong {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: rgba(239, 68, 68, 0.75);
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .primary, .secondary {
+      padding: 14px 18px;
+      font-weight: 900;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #111827;
+    }
+
+    .secondary {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .feedback {
+      color: var(--muted);
+      font-weight: 700;
+      min-height: 28px;
+      flex: 1;
+    }
+
+    .small-note {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    @media (max-width: 700px) {
+      .topbar { grid-template-columns: 1fr; }
+      .answers { grid-template-columns: 1fr; }
+      .card { padding: 18px; border-radius: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div class="eyebrow">Pub-style trivia</div>
+      <h1>Trivia Generator</h1>
+      <p class="subtitle">Fresh multiple-choice questions on demand. No host in a sparkly jacket required, though it wouldn’t hurt.</p>
+    </section>
+
+    <section class="card">
+      <div class="topbar">
+        <div class="stat">
+          <div class="stat-label">Score</div>
+          <div class="stat-value"><span id="score">0</span>/<span id="answered">0</span></div>
+        </div>
+
+        <div class="stat">
+          <div class="stat-label">Streak</div>
+          <div class="stat-value"><span id="streak">0</span> 🔥</div>
+        </div>
+
+        <div class="control">
+          <div class="stat-label">Category</div>
+          <select id="categorySelect" aria-label="Choose category">
+            <option value="Mixed">Mixed</option>
+            <option value="General Knowledge">General Knowledge</option>
+            <option value="History">History</option>
+            <option value="Science">Science</option>
+            <option value="Geography">Geography</option>
+            <option value="Sport">Sport</option>
+            <option value="Film & TV">Film & TV</option>
+            <option value="Music">Music</option>
+            <option value="Food & Drink">Food & Drink</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="question-box">
+        <div class="category" id="categoryLabel">Mixed</div>
+        <p class="question" id="question">Click “New Question” to get your first question.</p>
+      </div>
+
+      <div class="answers" id="answers"></div>
+
+      <div class="actions">
+        <div class="feedback" id="feedback"></div>
+        <button class="secondary" id="resetBtn">Reset Score</button>
+        <button class="primary" id="newQuestionBtn">New Question</button>
+      </div>
+
+      <p class="small-note">Tip: choose a category or leave it mixed for proper pub chaos.</p>
+    </section>
+  </main>
+
+  <script>
+    const triviaBank = [
+      {
+        category: "General Knowledge",
+        templates: [
+          {
+            q: "What is the capital city of {{country}}?",
+            answer: "{{capital}}",
+            data: [
+              ["Australia", "Canberra", ["Sydney", "Melbourne", "Brisbane"]],
+              ["Canada", "Ottawa", ["Toronto", "Vancouver", "Montreal"]],
+              ["New Zealand", "Wellington", ["Auckland", "Christchurch", "Queenstown"]],
+              ["Japan", "Tokyo", ["Osaka", "Kyoto", "Sapporo"]],
+              ["Brazil", "Brasília", ["Rio de Janeiro", "São Paulo", "Salvador"]],
+              ["South Africa", "Pretoria", ["Cape Town", "Johannesburg", "Durban"]]
+            ]
+          },
+          {
+            q: "How many sides does a {{shape}} have?",
+            answer: "{{sides}}",
+            data: [
+              ["hexagon", "6", ["5", "7", "8"]],
+              ["octagon", "8", ["6", "7", "10"]],
+              ["decagon", "10", ["8", "9", "12"]],
+              ["pentagon", "5", ["4", "6", "7"]]
+            ],
+            keys: ["shape", "sides"]
+          }
+        ]
+      },
+      {
+        category: "History",
+        templates: [
+          {
+            q: "In which year did {{event}} happen?",
+            answer: "{{year}}",
+            data: [
+              ["the Berlin Wall fall", "1989", ["1987", "1991", "1993"]],
+              ["World War II end", "1945", ["1939", "1942", "1950"]],
+              ["the Titanic sink", "1912", ["1905", "1918", "1923"]],
+              ["Australia federate", "1901", ["1888", "1914", "1927"]]
+            ],
+            keys: ["event", "year"]
+          },
+          {
+            q: "Who was the first person to walk on the Moon?",
+            answer: "Neil Armstrong",
+            wrong: ["Buzz Aldrin", "Yuri Gagarin", "Michael Collins"]
+          }
+        ]
+      },
+      {
+        category: "Science",
+        templates: [
+          {
+            q: "What is the chemical symbol for {{element}}?",
+            answer: "{{symbol}}",
+            data: [
+              ["gold", "Au", ["Ag", "Gd", "Go"]],
+              ["silver", "Ag", ["Au", "Si", "Sr"]],
+              ["iron", "Fe", ["Ir", "In", "Io"]],
+              ["potassium", "K", ["P", "Po", "Pt"]],
+              ["sodium", "Na", ["S", "So", "Sd"]]
+            ],
+            keys: ["element", "symbol"]
+          },
+          {
+            q: "Which planet is known as the Red Planet?",
+            answer: "Mars",
+            wrong: ["Venus", "Jupiter", "Mercury"]
+          },
+          {
+            q: "What gas do plants absorb from the atmosphere during photosynthesis?",
+            answer: "Carbon dioxide",
+            wrong: ["Oxygen", "Hydrogen", "Nitrogen"]
+          }
+        ]
+      },
+      {
+        category: "Geography",
+        templates: [
+          {
+            q: "Which country is home to {{landmark}}?",
+            answer: "{{country}}",
+            data: [
+              ["Machu Picchu", "Peru", ["Mexico", "Chile", "Colombia"]],
+              ["the Eiffel Tower", "France", ["Italy", "Spain", "Germany"]],
+              ["the Taj Mahal", "India", ["Pakistan", "Bangladesh", "Nepal"]],
+              ["Petra", "Jordan", ["Egypt", "Morocco", "Turkey"]],
+              ["Angkor Wat", "Cambodia", ["Thailand", "Vietnam", "Laos"]]
+            ],
+            keys: ["landmark", "country"]
+          },
+          {
+            q: "Which is the largest ocean on Earth?",
+            answer: "Pacific Ocean",
+            wrong: ["Atlantic Ocean", "Indian Ocean", "Southern Ocean"]
+          }
+        ]
+      },
+      {
+        category: "Sport",
+        templates: [
+          {
+            q: "How many players are on the field for one AFL team during play?",
+            answer: "18",
+            wrong: ["15", "16", "22"]
+          },
+          {
+            q: "In tennis, what score comes after deuce if the server wins the next point?",
+            answer: "Advantage server",
+            wrong: ["Game", "Love", "Break point"]
+          },
+          {
+            q: "Which country traditionally performs the haka before rugby union matches?",
+            answer: "New Zealand",
+            wrong: ["Australia", "South Africa", "Fiji"]
+          }
+        ]
+      },
+      {
+        category: "Film & TV",
+        templates: [
+          {
+            q: "Which film features the quote, “I'll be back”?",
+            answer: "The Terminator",
+            wrong: ["Predator", "RoboCop", "Die Hard"]
+          },
+          {
+            q: "Who directed the film {{film}}?",
+            answer: "{{director}}",
+            data: [
+              ["Jurassic Park", "Steven Spielberg", ["James Cameron", "George Lucas", "Ridley Scott"]],
+              ["Titanic", "James Cameron", ["Steven Spielberg", "Christopher Nolan", "Peter Jackson"]],
+              ["The Lord of the Rings trilogy", "Peter Jackson", ["George Lucas", "Ridley Scott", "Sam Raimi"]]
+            ],
+            keys: ["film", "director"]
+          }
+        ]
+      },
+      {
+        category: "Music",
+        templates: [
+          {
+            q: "Which band released the album {{album}}?",
+            answer: "{{artist}}",
+            data: [
+              ["Abbey Road", "The Beatles", ["The Rolling Stones", "Queen", "The Who"]],
+              ["Nevermind", "Nirvana", ["Pearl Jam", "Soundgarden", "Foo Fighters"]],
+              ["Rumours", "Fleetwood Mac", ["ABBA", "Eagles", "Bee Gees"]],
+              ["The Dark Side of the Moon", "Pink Floyd", ["Led Zeppelin", "The Doors", "Queen"]]
+            ],
+            keys: ["album", "artist"]
+          },
+          {
+            q: "How many strings does a standard guitar usually have?",
+            answer: "6",
+            wrong: ["4", "5", "8"]
+          }
+        ]
+      },
+      {
+        category: "Food & Drink",
+        templates: [
+          {
+            q: "Which country is commonly credited as the origin of {{dish}}?",
+            answer: "{{country}}",
+            data: [
+              ["sushi", "Japan", ["China", "Thailand", "South Korea"]],
+              ["paella", "Spain", ["Portugal", "France", "Italy"]],
+              ["haggis", "Scotland", ["Ireland", "England", "Wales"]],
+              ["pho", "Vietnam", ["Thailand", "Cambodia", "Malaysia"]]
+            ],
+            keys: ["dish", "country"]
+          },
+          {
+            q: "What is the main ingredient in guacamole?",
+            answer: "Avocado",
+            wrong: ["Tomato", "Cucumber", "Lime"]
+          }
+        ]
+      }
+    ];
+
+    const state = {
+      score: 0,
+      answered: 0,
+      streak: 0,
+      currentAnswer: null,
+      locked: false,
+      recentQuestions: []
+    };
+
+    const els = {
+      score: document.getElementById("score"),
+      answered: document.getElementById("answered"),
+      streak: document.getElementById("streak"),
+      categorySelect: document.getElementById("categorySelect"),
+      categoryLabel: document.getElementById("categoryLabel"),
+      question: document.getElementById("question"),
+      answers: document.getElementById("answers"),
+      feedback: document.getElementById("feedback"),
+      newQuestionBtn: document.getElementById("newQuestionBtn"),
+      resetBtn: document.getElementById("resetBtn")
+    };
+
+    function pickRandom(items) {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+
+    function shuffle(items) {
+      return [...items].sort(() => Math.random() - 0.5);
+    }
+
+    function applyTemplate(text, values) {
+      return text.replace(/\{\{(.*?)\}\}/g, (_, key) => values[key.trim()]);
+    }
+
+    function buildQuestion() {
+      const selected = els.categorySelect.value;
+      const availableCategories = selected === "Mixed"
+        ? triviaBank
+        : triviaBank.filter(group => group.category === selected);
+
+      const group = pickRandom(availableCategories);
+      const template = pickRandom(group.templates);
+
+      let questionText;
+      let answer;
+      let wrong;
+
+      if (template.data) {
+        const row = pickRandom(template.data);
+        const keys = template.keys || ["country", "capital"];
+        const values = {};
+        keys.forEach((key, index) => values[key] = row[index]);
+
+        questionText = applyTemplate(template.q, values);
+        answer = applyTemplate(template.answer, values);
+        wrong = row[row.length - 1];
+      } else {
+        questionText = template.q;
+        answer = template.answer;
+        wrong = template.wrong;
+      }
+
+      return {
+        category: group.category,
+        question: questionText,
+        answer,
+        options: shuffle([answer, ...wrong])
+      };
+    }
+
+    function generateQuestion() {
+      let item = buildQuestion();
+      let guard = 0;
+
+      while (state.recentQuestions.includes(item.question) && guard < 20) {
+        item = buildQuestion();
+        guard++;
+      }
+
+      state.recentQuestions.push(item.question);
+      if (state.recentQuestions.length > 8) state.recentQuestions.shift();
+
+      state.currentAnswer = item.answer;
+      state.locked = false;
+
+      els.categoryLabel.textContent = item.category;
+      els.question.textContent = item.question;
+      els.feedback.textContent = "";
+      els.answers.innerHTML = "";
+
+      item.options.forEach((option, index) => {
+        const btn = document.createElement("button");
+        btn.className = "answer";
+        btn.textContent = `${String.fromCharCode(65 + index)}. ${option}`;
+        btn.addEventListener("click", () => chooseAnswer(btn, option));
+        els.answers.appendChild(btn);
+      });
+    }
+
+    function chooseAnswer(button, selectedAnswer) {
+      if (state.locked) return;
+      state.locked = true;
+
+      const isCorrect = selectedAnswer === state.currentAnswer;
+      state.answered++;
+
+      if (isCorrect) {
+        state.score++;
+        state.streak++;
+        button.classList.add("correct");
+        els.feedback.textContent = "Correct. Pint-worthy performance.";
+      } else {
+        state.streak = 0;
+        button.classList.add("wrong");
+        els.feedback.textContent = `Not quite. Correct answer: ${state.currentAnswer}`;
+      }
+
+      [...els.answers.children].forEach(btn => {
+        btn.disabled = true;
+        if (btn.textContent.includes(state.currentAnswer)) {
+          btn.classList.add("correct");
+        }
+      });
+
+      updateStats();
+    }
+
+    function updateStats() {
+      els.score.textContent = state.score;
+      els.answered.textContent = state.answered;
+      els.streak.textContent = state.streak;
+    }
+
+    function resetScore() {
+      state.score = 0;
+      state.answered = 0;
+      state.streak = 0;
+      updateStats();
+      els.feedback.textContent = "Score reset. Everyone gets a comeback story.";
+    }
+
+    els.newQuestionBtn.addEventListener("click", generateQuestion);
+    els.resetBtn.addEventListener("click", resetScore);
+    els.categorySelect.addEventListener("change", generateQuestion);
+  </script>
+</body>
+</html>
